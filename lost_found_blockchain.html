@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lost & Found — Blockchain</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0b0f1a;
+      --surface: #131929;
+      --card: #1a2236;
+      --border: #2a3550;
+      --accent: #4f8ef7;
+      --accent2: #f7934f;
+      --lost: #f75a5a;
+      --found: #4fcf8e;
+      --text: #e6eaf4;
+      --muted: #6e7e9e;
+      --font: 'Space Grotesk', sans-serif;
+      --mono: 'IBM Plex Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+    }
+
+    /* ── NAV ── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 36px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1.2rem; font-weight: 700; letter-spacing: -0.5px;
+    }
+    .logo-icon { font-size: 1.5rem; }
+    .logo span { color: var(--accent); }
+    #walletBtn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-family: var(--font);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .2s;
+    }
+    #walletBtn:hover { opacity: .85; }
+    #walletBtn.connected {
+      background: transparent;
+      border: 1.5px solid var(--found);
+      color: var(--found);
+    }
+    .wallet-addr {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--found);
+      margin-top: 4px;
+      text-align: right;
+    }
+    .network-badge {
+      font-size: 0.75rem;
+      background: #1e2d4a;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-right: 12px;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      text-align: center;
+      padding: 64px 20px 40px;
+      position: relative;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 50%; transform: translateX(-50%);
+      width: 600px; height: 300px;
+      background: radial-gradient(ellipse at center, rgba(79,142,247,.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero h1 {
+      font-size: 2.8rem;
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+    }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero p {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 540px;
+      margin-inline: auto;
+    }
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      margin-top: 36px;
+    }
+    .stat { text-align: center; }
+    .stat .num {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-family: var(--mono);
+    }
+    .stat .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── MAIN ── */
+    main { max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin: 40px 0 28px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0;
+    }
+    .tab-btn {
+      padding: 10px 24px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: var(--font);
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color .2s, border-color .2s;
+    }
+    .tab-btn.active { color: var(--accent); border-color: var(--accent); }
+    .tab-btn:hover:not(.active) { color: var(--text); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── FORMS ── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media(max-width:680px){ .form-grid { grid-template-columns: 1fr; } }
+
+    .form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+    }
+    .form-card h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .badge-lost { color: var(--lost); }
+    .badge-found { color: var(--found); }
+
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    input, textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 0.9rem;
+      padding: 10px 14px;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color .2s;
+      margin-bottom: 14px;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 70px; }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-lost  { background: var(--lost);  color: #fff; }
+    .btn-found { background: var(--found); color: #0b1a14; }
+    .btn-primary { background: var(--accent); color: #fff; }
+
+    /* ── STATUS MESSAGES ── */
+    .msg {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+    }
+    .msg.show { display: block; }
+    .msg.info { background: rgba(79,142,247,.12); border: 1px solid rgba(79,142,247,.3); color: var(--accent); }
+    .msg.success { background: rgba(79,207,142,.1); border: 1px solid rgba(79,207,142,.3); color: var(--found); }
+    .msg.error { background: rgba(247,90,90,.1); border: 1px solid rgba(247,90,90,.3); color: var(--lost); }
+
+    /* ── BROWSE ── */
+    .browse-controls {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .browse-controls input {
+      flex: 1; min-width: 200px;
+      margin-bottom: 0;
+    }
+    .filter-btns { display: flex; gap: 8px; }
+    .filter-btn {
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-family: var(--font);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1.5px solid var(--border);
+      background: none;
+      color: var(--muted);
+      transition: all .2s;
+    }
+    .filter-btn.active-all   { border-color: var(--accent); color: var(--accent); background: rgba(79,142,247,.08); }
+    .filter-btn.active-lost  { border-color: var(--lost);   color: var(--lost);   background: rgba(247,90,90,.08); }
+    .filter-btn.active-found { border-color: var(--found);  color: var(--found);  background: rgba(79,207,142,.08); }
+
+    #loadItemsBtn {
+      padding: 9px 20px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .item-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+      transition: border-color .2s, transform .2s;
+    }
+    .item-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .item-card.claimed { opacity: .55; }
+
+    .item-type {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.75rem; font-weight: 600; padding: 3px 10px;
+      border-radius: 20px; margin-bottom: 12px;
+    }
+    .item-type.lost  { background: rgba(247,90,90,.15);   color: var(--lost); }
+    .item-type.found { background: rgba(79,207,142,.12);  color: var(--found); }
+    .item-type.matched { background: rgba(147,91,247,.15); color: #b07cf7; }
+
+    .item-id {
+      position: absolute; top: 14px; right: 16px;
+      font-family: var(--mono); font-size: 0.75rem; color: var(--muted);
+    }
+    .item-name { font-weight: 600; font-size: 1rem; margin-bottom: 6px; }
+    .item-desc { font-size: 0.83rem; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
+    .item-meta { font-size: 0.8rem; color: var(--muted); }
+    .item-meta span { color: var(--text); }
+    .item-reporter {
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      word-break: break-all;
+    }
+    .etherscan-link {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 0.75rem; color: var(--accent);
+      text-decoration: none; margin-top: 8px;
+    }
+    .etherscan-link:hover { text-decoration: underline; }
+
+    /* ── SEARCH ── */
+    .search-box {
+      display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;
+    }
+    .search-box input { flex: 1; min-width: 160px; margin-bottom: 0; }
+
+    /* ── EMPTY / LOADER ── */
+    .empty {
+      text-align: center; padding: 60px 20px;
+      color: var(--muted);
+    }
+    .empty .icon { font-size: 3rem; margin-bottom: 12px; }
+
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed; bottom: 28px; right: 28px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 14px 20px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      box-shadow: 0 8px 32px rgba(0,0,0,.4);
+      opacity: 0; pointer-events: none;
+      transform: translateY(10px);
+      transition: all .3s;
+      max-width: 340px;
+      z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    #toast.success { border-color: var(--found); }
+    #toast.error   { border-color: var(--lost); }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 28px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+
+    /* ── CONTRACT INFO ── */
+    .contract-info {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 28px;
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .contract-info .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--found); flex-shrink: 0;
+      box-shadow: 0 0 6px var(--found);
+    }
+    .contract-info .addr { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <span class="logo-icon">🔍</span>
+    Lost<span>&Found</span> Chain
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span class="network-badge">Sepolia Testnet</span>
+    <div>
+      <button id="walletBtn" onclick="connectWallet()">Connect Wallet</button>
+      <div class="wallet-addr" id="walletAddr"></div>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <h1>Recover What's Lost<br/>on the <em>Blockchain</em></h1>
+  <p>Report lost or found items. Smart contract automatically matches & notifies you. Transparent, permanent, trustless.</p>
+  <div class="stats-row">
+    <div class="stat">
+      <div class="num" id="statTotal">—</div>
+      <div class="lbl">Total Items</div>
+    </div>
+    <div class="stat">
+      <div class="num" id="statLost" style="color:var(--lost)">—</div>
+      <div class="lbl">Lost Items</div>
+    </div>
+    <div class="stat">
+      <div class="num" id="statFound" style="color:var(--found)">—</div>
+      <div class="lbl">Found Items</div>
+    </div>
+    <div class="stat">
+      <div class="num" id="statMatched" style="color:#b07cf7">—</div>
+      <div class="lbl">Matched</div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main>
+
+  <div class="contract-info">
+    <div class="dot"></div>
+    <span>Contract:</span>
+    <span class="addr">0x438ca16729D9d4d0b995BCC8293A0d0646a5403F</span>
+    <a href="https://sepolia.etherscan.io/address/0x438ca16729D9d4d0b995BCC8293A0d0646a5403F" 
+       target="_blank" style="color:var(--accent);font-size:0.75rem;margin-left:auto;">View on Etherscan ↗</a>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('report')">📝 Report Item</button>
+    <button class="tab-btn" onclick="switchTab('browse')">📋 Browse Items</button>
+    <button class="tab-btn" onclick="switchTab('search')">🔎 Search by ID</button>
+  </div>
+
+  <!-- TAB: REPORT -->
+  <div class="tab-panel active" id="tab-report">
+    <div class="form-grid">
+
+      <!-- REPORT LOST -->
+      <div class="form-card">
+        <h3><span class="badge-lost">⚠️</span> Report Lost Item</h3>
+
+        <label>Item Name *</label>
+        <input type="text" id="lostName" placeholder="e.g. Black leather wallet"/>
+
+        <label>Description *</label>
+        <textarea id="lostDesc" placeholder="Describe the item in detail..."></textarea>
+
+        <label>Last Known Location *</label>
+        <input type="text" id="lostLocation" placeholder="e.g. Islamabad F-7 Markaz"/>
+
+        <label>Contact Info *</label>
+        <input type="text" id="lostContact" placeholder="Phone / email / WhatsApp"/>
+
+        <button class="btn btn-lost" onclick="reportLost()" id="lostBtn">🚨 Report as Lost</button>
+        <div class="msg" id="lostMsg"></div>
+      </div>
+
+      <!-- REPORT FOUND -->
+      <div class="form-card">
+        <h3><span class="badge-found">✅</span> Report Found Item</h3>
+
+        <label>Item Name *</label>
+        <input type="text" id="foundName" placeholder="e.g. Black leather wallet"/>
+
+        <label>Description *</label>
+        <textarea id="foundDesc" placeholder="Describe what you found..."></textarea>
+
+        <label>Where You Found It *</label>
+        <input type="text" id="foundLocation" placeholder="e.g. Islamabad F-7 Markaz"/>
+
+        <label>Contact Info *</label>
+        <input type="text" id="foundContact" placeholder="Phone / email / WhatsApp"/>
+
+        <button class="btn btn-found" onclick="reportFound()" id="foundBtn">✅ Report as Found</button>
+        <div class="msg" id="foundMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: BROWSE -->
+  <div class="tab-panel" id="tab-browse">
+    <div class="browse-controls">
+      <input type="text" id="browseSearch" placeholder="Filter by name..." oninput="filterItems()"/>
+      <div class="filter-btns">
+        <button class="filter-btn active-all" onclick="setFilter('all',this)">All</button>
+        <button class="filter-btn" onclick="setFilter('lost',this)">Lost</button>
+        <button class="filter-btn" onclick="setFilter('found',this)">Found</button>
+        <button class="filter-btn" onclick="setFilter('matched',this)">Matched</button>
+      </div>
+      <button id="loadItemsBtn" onclick="loadAllItems()">⟳ Load Items</button>
+    </div>
+    <div id="itemsGrid" class="items-grid">
+      <div class="empty"><div class="icon">📦</div><p>Click "Load Items" to fetch from blockchain</p></div>
+    </div>
+  </div>
+
+  <!-- TAB: SEARCH -->
+  <div class="tab-panel" id="tab-search">
+    <div class="form-card" style="max-width:480px;">
+      <h3>🔎 Search Item by ID</h3>
+      <label>Item ID</label>
+      <div class="search-box">
+        <input type="number" id="searchId" placeholder="Enter item ID (e.g. 1)" min="1"/>
+        <button class="btn btn-primary" style="width:auto;padding:10px 22px;" onclick="searchItem()">Search</button>
+      </div>
+      <div id="searchResult"></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<footer>
+  Lost &amp; Found Chain — Semester Project &nbsp;|&nbsp; Deployed on <a href="https://sepolia.etherscan.io/address/0x438ca16729D9d4d0b995BCC8293A0d0646a5403F" target="_blank">Sepolia Testnet</a>
+</footer>
+
+<!-- ──────────── SCRIPTS ──────────── -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+<script>
+  // ── CONTRACT CONFIG ──────────────────────────────────────
+  const CONTRACT_ADDRESS = "0x438ca16729D9d4d0b995BCC8293A0d0646a5403F";
+  const ABI = [
+    {
+      "inputs": [
+        {"internalType":"string","name":"_name","type":"string"},
+        {"internalType":"string","name":"_description","type":"string"},
+        {"internalType":"string","name":"_location","type":"string"},
+        {"internalType":"string","name":"_contact","type":"string"}
+      ],
+      "name": "reportLost",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {"internalType":"string","name":"_name","type":"string"},
+        {"internalType":"string","name":"_description","type":"string"},
+        {"internalType":"string","name":"_location","type":"string"},
+        {"internalType":"string","name":"_contact","type":"string"}
+      ],
+      "name": "reportFound",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [{"internalType":"uint256","name":"_id","type":"uint256"}],
+      "name": "getItem",
+      "outputs": [
+        {
+          "components": [
+            {"internalType":"uint256","name":"id","type":"uint256"},
+            {"internalType":"string","name":"name","type":"string"},
+            {"internalType":"string","name":"description","type":"string"},
+            {"internalType":"string","name":"location","type":"string"},
+            {"internalType":"string","name":"contact","type":"string"},
+            {"internalType":"address","name":"reporter","type":"address"},
+            {"internalType":"bool","name":"isLost","type":"bool"},
+            {"internalType":"bool","name":"isClaimed","type":"bool"}
+          ],
+          "internalType":"struct LostFound.Item",
+          "name":"",
+          "type":"tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getTotalItems",
+      "outputs": [{"internalType":"uint256","name":"","type":"uint256"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "itemCount",
+      "outputs": [{"internalType":"uint256","name":"","type":"uint256"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {"indexed":false,"internalType":"uint256","name":"id","type":"uint256"},
+        {"indexed":false,"internalType":"string","name":"name","type":"string"},
+        {"indexed":false,"internalType":"bool","name":"isLost","type":"bool"},
+        {"indexed":false,"internalType":"address","name":"reporter","type":"address"}
+      ],
+      "name": "ItemReported",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {"indexed":false,"internalType":"uint256","name":"lostId","type":"uint256"},
+        {"indexed":false,"internalType":"uint256","name":"foundId","type":"uint256"},
+        {"indexed":false,"internalType":"address","name":"owner","type":"address"}
+      ],
+      "name": "ItemMatched",
+      "type": "event"
+    }
+  ];
+
+  // ── STATE ─────────────────────────────────────────────────
+  let provider, signer, contract;
+  let allItems = [];
+  let currentFilter = 'all';
+
+  // ── WALLET ───────────────────────────────────────────────
+  async function connectWallet() {
+    if (!window.ethereum) {
+      showToast("MetaMask not found! Please install it from metamask.io", "error");
+      return;
+    }
+    try {
+      await window.ethereum.request({ method: 'eth_requestAccounts' });
+
+      // Check network — Sepolia chainId = 11155111
+      const chainId = await window.ethereum.request({ method: 'eth_chainId' });
+      if (parseInt(chainId, 16) !== 11155111) {
+        try {
+          await window.ethereum.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: '0xaa36a7' }]
+          });
+        } catch(e) {
+          showToast("Please switch to Sepolia Testnet in MetaMask", "error");
+          return;
+        }
+      }
+
+      provider = new ethers.BrowserProvider(window.ethereum);
+      signer = await provider.getSigner();
+      contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+
+      const addr = await signer.getAddress();
+      document.getElementById('walletBtn').textContent = 'Connected ✓';
+      document.getElementById('walletBtn').classList.add('connected');
+      document.getElementById('walletAddr').textContent = addr.slice(0,6) + '...' + addr.slice(-4);
+
+      showToast("Wallet connected! ✓", "success");
+      loadStats();
+
+      window.ethereum.on('accountsChanged', () => location.reload());
+      window.ethereum.on('chainChanged', () => location.reload());
+    } catch(e) {
+      showToast("Connection cancelled", "error");
+    }
+  }
+
+  // ── STATS ─────────────────────────────────────────────────
+  async function loadStats() {
+    try {
+      const readProvider = new ethers.JsonRpcProvider("https://rpc.sepolia.org");
+      const readContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, readProvider);
+      const total = await readContract.getTotalItems();
+      const n = Number(total);
+      let lost=0, found=0, matched=0;
+      const promises = [];
+      for(let i=1;i<=n;i++) promises.push(readContract.getItem(i));
+      const items = await Promise.all(promises);
+      items.forEach(item => {
+        if(item.isClaimed) matched++;
+        else if(item.isLost) lost++;
+        else found++;
+      });
+      document.getElementById('statTotal').textContent = n;
+      document.getElementById('statLost').textContent = lost;
+      document.getElementById('statFound').textContent = found;
+      document.getElementById('statMatched').textContent = matched;
+    } catch(e) { /* silently fail stats */ }
+  }
+
+  // ── READ-ONLY CONTRACT (for browse/search without wallet) ─
+  function getReadContract() {
+    const rp = new ethers.JsonRpcProvider("https://rpc.sepolia.org");
+    return new ethers.Contract(CONTRACT_ADDRESS, ABI, rp);
+  }
+
+  // ── REPORT LOST ───────────────────────────────────────────
+  async function reportLost() {
+    if(!contract) { showToast("Connect your wallet first!", "error"); return; }
+    const name    = document.getElementById('lostName').value.trim();
+    const desc    = document.getElementById('lostDesc').value.trim();
+    const loc     = document.getElementById('lostLocation').value.trim();
+    const contact = document.getElementById('lostContact').value.trim();
+    if(!name || !desc || !loc || !contact) {
+      showMsg('lostMsg','All fields are required','error'); return;
+    }
+    const btn = document.getElementById('lostBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Submitting...';
+    showMsg('lostMsg','Transaction pending — confirm in MetaMask...','info');
+    try {
+      const tx = await contract.reportLost(name, desc, loc, contact);
+      showMsg('lostMsg','Transaction sent! Waiting for confirmation...','info');
+      const receipt = await tx.wait();
+      showMsg('lostMsg',`✅ Reported! Tx: ${receipt.hash.slice(0,10)}...  <a class="etherscan-link" href="https://sepolia.etherscan.io/tx/${receipt.hash}" target="_blank">View on Etherscan ↗</a>`,'success');
+      showToast("Lost item reported on blockchain! 🔴", "success");
+      ['lostName','lostDesc','lostLocation','lostContact'].forEach(id => document.getElementById(id).value='');
+      loadStats();
+    } catch(e) {
+      const msg = e?.reason || e?.message || "Transaction failed";
+      showMsg('lostMsg', '❌ ' + msg, 'error');
+      showToast("Transaction failed", "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🚨 Report as Lost';
+    }
+  }
+
+  // ── REPORT FOUND ──────────────────────────────────────────
+  async function reportFound() {
+    if(!contract) { showToast("Connect your wallet first!", "error"); return; }
+    const name    = document.getElementById('foundName').value.trim();
+    const desc    = document.getElementById('foundDesc').value.trim();
+    const loc     = document.getElementById('foundLocation').value.trim();
+    const contact = document.getElementById('foundContact').value.trim();
+    if(!name || !desc || !loc || !contact) {
+      showMsg('foundMsg','All fields are required','error'); return;
+    }
+    const btn = document.getElementById('foundBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Submitting...';
+    showMsg('foundMsg','Transaction pending — confirm in MetaMask...','info');
+    try {
+      const tx = await contract.reportFound(name, desc, loc, contact);
+      showMsg('foundMsg','Transaction sent! Waiting for confirmation...','info');
+      const receipt = await tx.wait();
+      showMsg('foundMsg',`✅ Reported! Tx: ${receipt.hash.slice(0,10)}...  <a class="etherscan-link" href="https://sepolia.etherscan.io/tx/${receipt.hash}" target="_blank">View on Etherscan ↗</a>`,'success');
+      showToast("Found item reported on blockchain! 🟢", "success");
+      ['foundName','foundDesc','foundLocation','foundContact'].forEach(id => document.getElementById(id).value='');
+      loadStats();
+    } catch(e) {
+      const msg = e?.reason || e?.message || "Transaction failed";
+      showMsg('foundMsg', '❌ ' + msg, 'error');
+      showToast("Transaction failed", "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✅ Report as Found';
+    }
+  }
+
+  // ── LOAD ALL ITEMS ────────────────────────────────────────
+  async function loadAllItems() {
+    const btn = document.getElementById('loadItemsBtn');
+    btn.innerHTML = '<span class="spinner"></span> Loading...';
+    btn.disabled = true;
+    const grid = document.getElementById('itemsGrid');
+    grid.innerHTML = '<div class="empty"><div class="icon"><span class="spinner"></span></div><p>Fetching from blockchain...</p></div>';
+
+    try {
+      const rc = getReadContract();
+      const total = await rc.getTotalItems();
+      const n = Number(total);
+      if(n === 0) {
+        grid.innerHTML = '<div class="empty"><div class="icon">📭</div><p>No items reported yet. Be the first!</p></div>';
+        return;
+      }
+      const promises = [];
+      for(let i=1;i<=n;i++) promises.push(rc.getItem(i));
+      allItems = await Promise.all(promises);
+      renderItems();
+    } catch(e) {
+      grid.innerHTML = '<div class="empty"><div class="icon">❌</div><p>Failed to load. Check your connection.</p></div>';
+    } finally {
+      btn.textContent = '⟳ Refresh';
+      btn.disabled = false;
+    }
+  }
+
+  function renderItems() {
+    const grid = document.getElementById('itemsGrid');
+    const search = document.getElementById('browseSearch').value.toLowerCase();
+    let filtered = allItems.filter(item => {
+      const matchSearch = !search || item.name.toLowerCase().includes(search) || item.description.toLowerCase().includes(search);
+      const isMatched = item.isClaimed;
+      const isLost = item.isLost && !item.isClaimed;
+      const isFound = !item.isLost && !item.isClaimed;
+      const matchFilter = currentFilter === 'all' ||
+        (currentFilter === 'lost' && isLost) ||
+        (currentFilter === 'found' && isFound) ||
+        (currentFilter === 'matched' && isMatched);
+      return matchSearch && matchFilter;
+    });
+
+    if(filtered.length === 0) {
+      grid.innerHTML = '<div class="empty"><div class="icon">🔍</div><p>No items match your filter.</p></div>';
+      return;
+    }
+
+    grid.innerHTML = filtered.map(item => {
+      const id = Number(item.id);
+      const isMatched = item.isClaimed;
+      const type = isMatched ? 'matched' : (item.isLost ? 'lost' : 'found');
+      const typeLabel = isMatched ? '🔗 Matched' : (item.isLost ? '⚠️ Lost' : '✅ Found');
+      const reporter = item.reporter;
+      const shortReporter = reporter.slice(0,6) + '...' + reporter.slice(-4);
+      return `
+        <div class="item-card ${isMatched ? 'claimed' : ''}">
+          <span class="item-id">#${id}</span>
+          <div class="item-type ${type}">${typeLabel}</div>
+          <div class="item-name">${escHtml(item.name)}</div>
+          <div class="item-desc">${escHtml(item.description)}</div>
+          <div class="item-meta">📍 Location: <span>${escHtml(item.location)}</span></div>
+          <div class="item-meta">📞 Contact: <span>${escHtml(item.contact)}</span></div>
+          <div class="item-reporter">Reported by: ${shortReporter}</div>
+          <a class="etherscan-link" href="https://sepolia.etherscan.io/address/${reporter}" target="_blank">View Reporter ↗</a>
+        </div>`;
+    }).join('');
+  }
+
+  function filterItems() { renderItems(); }
+
+  function setFilter(f, btn) {
+    currentFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => {
+      b.className = 'filter-btn';
+    });
+    btn.classList.add('active-' + f);
+    renderItems();
+  }
+
+  // ── SEARCH BY ID ──────────────────────────────────────────
+  async function searchItem() {
+    const id = parseInt(document.getElementById('searchId').value);
+    const result = document.getElementById('searchResult');
+    if(!id || id < 1) {
+      result.innerHTML = '<div class="msg error show">Please enter a valid ID (1 or higher)</div>';
+      return;
+    }
+    result.innerHTML = '<div class="msg info show"><span class="spinner"></span> Searching blockchain...</div>';
+    try {
+      const rc = getReadContract();
+      const total = await rc.getTotalItems();
+      if(id > Number(total)) {
+        result.innerHTML = `<div class="msg error show">Item #${id} does not exist. Total items: ${Number(total)}</div>`;
+        return;
+      }
+      const item = await rc.getItem(id);
+      const isMatched = item.isClaimed;
+      const type = isMatched ? 'matched' : (item.isLost ? 'lost' : 'found');
+      const typeLabel = isMatched ? '🔗 Matched' : (item.isLost ? '⚠️ Lost' : '✅ Found');
+      result.innerHTML = `
+        <div class="item-card" style="margin-top:16px;">
+          <span class="item-id">#${id}</span>
+          <div class="item-type ${type}">${typeLabel}</div>
+          <div class="item-name">${escHtml(item.name)}</div>
+          <div class="item-desc">${escHtml(item.description)}</div>
+          <div class="item-meta" style="margin-bottom:6px;">📍 Location: <span>${escHtml(item.location)}</span></div>
+          <div class="item-meta" style="margin-bottom:6px;">📞 Contact: <span>${escHtml(item.contact)}</span></div>
+          <div class="item-reporter">Reported by: ${item.reporter}</div>
+          <a class="etherscan-link" href="https://sepolia.etherscan.io/address/${item.reporter}" target="_blank">View Reporter on Etherscan ↗</a>
+        </div>`;
+    } catch(e) {
+      result.innerHTML = '<div class="msg error show">Failed to fetch item. Try again.</div>';
+    }
+  }
+
+  // ── HELPERS ───────────────────────────────────────────────
+  function showMsg(id, text, type) {
+    const el = document.getElementById(id);
+    el.innerHTML = text;
+    el.className = 'msg ' + type + ' show';
+  }
+
+  function showToast(msg, type='info') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show ' + type;
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.className='', 3500);
+  }
+
+  function escHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    event.currentTarget.classList.add('active');
+  }
+
+  // ── ON LOAD ───────────────────────────────────────────────
+  window.addEventListener('load', () => {
+    loadStats();
+    if(window.ethereum && window.ethereum.selectedAddress) {
+      connectWallet();
+    }
+  });
+</script>
+</body>
+</html>
